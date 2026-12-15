@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Language_of_Love</title>
+<meta name="claude:search" content="A 40-second looping 3D animation: thousands of tiny \'I love you\' phrases in many languages swirl into a bud, grow into a sakura tree whose blossoms turn pink, then morph into a lotus, a lily and a sunflower, zooming in on the words of each, and finally tilt through angles seen from above with a closing quote. Live counters and progress bar.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap">
+<style>
+:root{--bg:#000;--ink:#f2f2f2;--mut:#8a8a93;--panel:#0b0b10;--pink:#ff5fa2;--grn:#4fe0a0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;overflow:hidden}
+#app{height:100%;width:100%;margin:0;display:flex;flex-direction:column;cursor:pointer;position:relative}
+.bar{display:none;height:26px;display:flex;align-items:center;gap:6px;padding:0 10px;font:11px 'JetBrains Mono',monospace;color:var(--mut);background:var(--panel);border-radius:8px 8px 0 0}
+.bar i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.bar b{flex:1;text-align:center;font-weight:400;color:#bbb}
+#stage{position:relative;flex:1 1 56%;min-height:0;overflow:hidden;background:#000}
+canvas{display:block;width:100%;height:100%}
+#stats{display:none;position:absolute;left:12px;top:10px;font:11px 'JetBrains Mono',monospace;color:var(--mut);line-height:1.1;pointer-events:none}
+#stats .n{font:700 26px 'Space Grotesk';color:#fff;margin:2px 0 8px}
+#stats .n small{font:400 12px 'JetBrains Mono';color:#666;margin-left:4px}
+.w{position:absolute;font:500 40px 'Cormorant Garamond',serif;color:#e8e2d4;opacity:.92;pointer-events:none;white-space:nowrap;text-shadow:0 0 12px #000}
+#quote{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:italic 500 15px/1.4 'Cormorant Garamond',serif;color:#bdb5a6;opacity:0;padding:0 16px;pointer-events:none}
+#phase{height:22px;display:flex;align-items:center;gap:9px;padding:0 10px;font:10px 'JetBrains Mono',monospace;color:#555;background:var(--panel);position:relative}
+#phase span.on{color:#ddd}
+#phase span::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;opacity:.9}
+#phase em{margin-left:auto;font-style:normal;color:#666}
+#prog{position:absolute;left:0;top:0;height:2px;background:#fff;width:0}
+#cap{display:none;padding:10px 14px;text-align:center;font:700 clamp(13px,2.3vh,19px)/1.25 'Space Grotesk';background:#000}
+#code{display:none!important;flex:0 0 22%;background:var(--panel);border-radius:0 0 8px 8px;display:flex;flex-direction:column;min-height:0}
+#tabs{display:flex;gap:14px;padding:6px 12px;font:10px 'JetBrains Mono',monospace;color:#555;border-bottom:1px solid #1c1c24}
+#tabs .on{color:#ddd}
+#src{flex:1;overflow:hidden;margin:0;padding:6px 8px;font:10.5px/1.5 'JetBrains Mono',monospace;color:#c9c9d1;white-space:pre}
+.ln{color:#4a4a55;display:inline-block;width:28px;text-align:right;margin-right:12px}
+.k{color:#7fb3ff}.s{color:#e9a77c}.c{color:#6b7a6b}
+#foot{padding:3px 12px;font:9px 'JetBrains Mono',monospace;color:#555}
+</style>
+</head>
+<body>
+<div id="app" title="Click to replay">
+  <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><b>Language_of_Love — React · Three.js</b><span>localhost:5173</span></div>
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="stats"><div>sentences</div><div class="n"><span id="ns">0</span><small>/ 22,186</small></div><div>languages</div><div class="n"><span id="nl">0</span><small id="nlt"></small></div></div>
+    <div id="quote">Love has no language,<br>yet every language knows how to express it.</div>
+  </div>
+  <div id="phase"><div id="prog"></div><span id="p0">bud</span><span id="p1">sakura</span><span id="p2">lotus</span><span id="p3">lily</span><span id="p4">sunflower</span><em id="tm">00:00</em></div>
+  <div id="cap">pov: i wrote “i love you” 22,000 times…<br>in 117 languages</div>
+  <div id="code"><div id="tabs"><span class="on">languageData.json</span><span>petalCoordinates.js</span><span>wordShaders.js</span></div><pre id="src"></pre><div id="foot">● live &nbsp; JSON &nbsp; UTF-8</div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const RAW=`English|I love you
+Spanish|Te quiero
+French|Je t'aime
+German|Ich liebe dich
+Italian|Ti amo
+Portuguese|Eu te amo
+Dutch|Ik hou van je
+Swedish|Jag älskar dig
+Norwegian|Jeg elsker deg
+Danish|Jeg elsker dig
+Finnish|Minä rakastan sinua
+Polish|Kocham cię
+Czech|Miluji tě
+Slovak|Ľúbim ťa
+Slovenian|Ljubim te
+Croatian|Volim te
+Serbian|Volim te
+Bulgarian|Обичам те
+Russian|Я тебя люблю
+Ukrainian|Я тебе кохаю
+Greek|Σ' αγαπώ
+Turkish|Seni seviyorum
+Hungarian|Szeretlek
+Romanian|Te iubesc
+Estonian|Ma armastan sind
+Latvian|Es tevi mīlu
+Lithuanian|Aš tave myliu
+Albanian|Të dua
+Hebrew|אני אוהב אותך
+Arabic|أحبك
+Persian|دوستت دارم
+Urdu|مجھے تم سے محبت ہے
+Hindi|मैं तुमसे प्यार करता हूँ
+Bengali|আমি তোমাকে ভালোবাসি
+Tamil|நான் உன்னை காதலிக்கிறேன்
+Telugu|నేను నిన్ను ప్రేమిస్తున్నాను
+Marathi|मी तुझ्यावर प्रेम करतो
+Gujarati|હું તને પ્રેમ કરું છું
+Punjabi|ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ
+Nepali|म तिमीलाई माया गर्छु
+Thai|ฉันรักเธอ
+Vietnamese|Anh yêu em
+Indonesian|Aku cinta kamu
+Malay|Saya cintakan awak
+Filipino|Mahal kita
+Chinese|我爱你
+Japanese|愛してる
+Korean|사랑해
+Swahili|Nakupenda
+Zulu|Ngiyakuthanda
+Yoruba|Mo nifẹ rẹ
+Amharic|እወድሃለሁ
+Afrikaans|Ek is lief vir jou
+Irish|Tá grá agam duit
+Welsh|Dw i'n dy garu di
+Icelandic|Ég elska þig
+Maltese|Inħobbok
+Basque|Maite zaitut
+Catalan|T'estimo
+Galician|Quérote
+Georgian|მიყვარხარ
+Armenian|Ես քեզ սիրում եմ
+Kazakh|Мен сені жақсы көремін
+Hawaiian|Aloha au iā ʻoe
+Samoan|Ou te alofa ia te oe
+Maori|Aroha ahau ki a koe
+Fijian|Au domoni iko
+Esperanto|Mi amas vin
+Latin|Te amo
+Haitian Creole|Mwen renmen w
+Quechua|Munakuyki
+Guarani|Rohayhu`;
+const LANGS=RAW.split('\n').map(l=>l.split('|'));
+const TOTAL=22186, DUR=46;
+document.getElementById('nlt').textContent='/ '+LANGS.length;
+
+// ---------- three.js ----------
+const cv=document.getElementById('c'), stage=document.getElementById('stage');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(45,1,.1,100);
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();U.uPx.value=h*R.getPixelRatio()/700}
+
+// word atlas: 8x8 cells
+const at=document.createElement('canvas');at.width=at.height=1024;
+const g=at.getContext('2d');g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+for(let i=0;i<LANGS.length;i++){const t=LANGS[i%LANGS.length][1];const w=t.split(' '),h=Math.ceil(w.length/2),ls=w.length==3?w:w.length>1?[w.slice(0,h).join(' '),w.slice(h).join(' ')]:[t];let f=48;const fit=()=>{g.font=f+'px sans-serif';return Math.max(...ls.map(x=>g.measureText(x).width))};while((fit()>94||f*1.15*ls.length>98)&&f>8)f--;ls.forEach((x,j)=>g.fillText(x,(i%10)*102.4+51.2,Math.floor(i/10)*102.4+51.2+(j-(ls.length-1)/2)*f*1.15))}
+const tex=new THREE.CanvasTexture(at);tex.flipY=false;
+
+const NP=16800, NS=3400, NL=TOTAL-NP-NS;
+const sc=[],bd=[],bl=[],sk=[],ly=[],sf=[],col=[],c2a=[],c3a=[],aux=[],fl=[];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const hs=(h,s,l)=>{const c=new THREE.Color();c.setHSL(h,s,l);return c};
+function add(b,l,k,y,f,c1,c2,c3,size,flag){
+  sc.push(rnd(-10,10),rnd(-6,6),rnd(-4,3));bd.push(...b);bl.push(...l);sk.push(...k);ly.push(...y);sf.push(...f);
+  col.push(c1.r,c1.g,c1.b);c2a.push(c2.r,c2.g,c2.b);c3a.push(c3.r,c3.g,c3.b);
+  aux.push(Math.random(),Math.floor(Math.random()*LANGS.length),size);fl.push(flag)}
+const CL=[[0,2.2,0,1.3],[-1.9,1.4,.4,1.05],[1.8,1.5,-.5,1.1],[.6,.7,1.6,.95],[-.8,.6,-1.6,.95],[-2.6,.4,-.9,.75],[2.5,.4,1,.8]];
+for(let i=0;i<NP;i++){
+  const L=i%6, n=5+2*L, pi=Math.floor(Math.random()*n), s=(Math.floor(rnd(0,16))+rnd(0,.3))/16, u=s, v=rnd(-1,1);
+  const hw=(Math.PI/n)*1.9*Math.pow(Math.sin(Math.PI*Math.min(1,.1+.9*s)),.85)*(1-.4*s*s*s), th=(pi/n)*6.2832+L*.55+v*hw;
+  const r=(.1+L*.17+s*(.55+L*.22))*(1+.04*Math.sin(th*7));
+  const y=-.1*L+.22+(1.55-.15*L)*s*(1-.4*s)*(.55+.45*(1-L/5))+.35*s*s*s*(1-L/7)+.1*Math.sin(v*5+L)*s*s+rnd(-.03,.03);
+  const stm=i%14==0,sa=rnd(0,6.283),sr=.08+.3*Math.random(),lot=stm?[Math.cos(sa)*sr,.28+.5*sr,Math.sin(sa)*sr]:[Math.cos(th)*r,y,Math.sin(th)*r];
+  const a=Math.random()*6.283,b=Math.acos(rnd(-1,1)), sb=.9+Math.random()*.1;
+  const bu=[.5*Math.sin(b)*Math.cos(a)*sb,.85+.8*Math.cos(b)*sb,.5*Math.sin(b)*Math.sin(a)*sb];
+  const cLot=stm?hs(.14,.9,.6):hs(rnd(.92,.97),.35+.5*u,.9-.32*u-.05*L+rnd(-.03,.03));
+  let sfp,cSun;
+  if(i<NP*.33){const k=i/(NP*.33),r=.85*Math.sqrt(k),ph=i*2.39996;sfp=[Math.cos(ph)*r,.55+.14*(1-k),Math.sin(ph)*r];cSun=hs(rnd(.05,.09),.7,.18+.14*Math.random()+.1*k)}
+  else{const pj=i%34,ph=pj/34*6.2832+(i%2)*.09,ss=Math.random(),r2=.9+ss*1.4,w=rnd(-1,1)*.2*Math.sin(Math.PI*(.06+.94*Math.pow(ss,.8))),dx=Math.cos(ph),dz=Math.sin(ph);sfp=[dx*r2-dz*w,.5-.32*ss*ss+(i%2)*.06,dz*r2+dx*w];cSun=hs(rnd(.11,.14),.95,.5+.12*ss)}
+  // sakura tree: branches + blossom clusters
+  let ska;const cc=CL[Math.floor(Math.random()*CL.length)];
+  if(i%6==0){const t=Math.random();ska=[cc[0]*t+rnd(-.03,.03),.1+(cc[1]-.1)*t,cc[2]*t+rnd(-.03,.03)]}
+  else{const a2=Math.random()*6.283,b2=Math.acos(rnd(-1,1)),rr=cc[3]*Math.cbrt(Math.random());ska=[cc[0]+rr*Math.sin(b2)*Math.cos(a2),cc[1]+.7*rr*Math.cos(b2),cc[2]+rr*Math.sin(b2)*Math.sin(a2)]}
+  // lily: 6 curved petals + stamens
+  let lyp,cLy;
+  if(i%12==0){const ph=Math.floor(rnd(0,6))*1.0472+.52,s2=Math.random();lyp=[Math.cos(ph)*(.12+.6*s2),.3+.95*s2-.3*s2*s2,Math.sin(ph)*(.12+.6*s2)];cLy=hs(.05,.9,.3+.3*s2)}
+  else{const p=i%6,s2=rnd(.03,1),hw2=.5*Math.pow(Math.sin(Math.PI*Math.min(1,.12+.8*s2)),.8),th2=p*1.0472+rnd(-1,1)*hw2,r2=.12+1.55*s2*(1-.1*(p%2)),y2=.28+.2*(p%2)+.95*s2-.85*s2*s2+rnd(-.02,.02);
+    lyp=[Math.cos(th2)*r2,y2,Math.sin(th2)*r2];cLy=hs(.12-.1*s2+rnd(-.01,.01),.85,.55+.3*(1-s2))}
+  add(bu,lot,ska,lyp,sfp,cLot,cSun,cLy,rnd(.8,1.3),1);
+}
+function stemAt(y){return [.28*Math.sin(y*.8),y,0]}
+for(let i=0;i<NS;i++){
+  const y=rnd(.1,-4.6), p=stemAt(y), a=Math.random()*6.283, rd=.06+.14*Math.sqrt(Math.random())*(1+.6*(.1-y)/4.7), q=[p[0]+Math.cos(a)*rd,y,Math.sin(a)*rd], c=hs(rnd(.38,.45),.7,rnd(.4,.6));
+  add(q,q,q,q,q,c,c,c,rnd(.7,1.1),0);
+}
+for(let i=0;i<NL;i++){
+  const k=i%2, y0=k?-2.3:-3.6, dir=k?1:-1, s=Math.random(), w=Math.sin(s*Math.PI)*.38*rnd(-1,1), p=stemAt(y0);
+  const q=[p[0]+dir*s*1.5,y0+s*.5*(k?1:-.7)+w*.4,w], c=hs(rnd(.38,.45),.65,rnd(.4,.65));
+  add(q,q,q,q,q,c,c,c,rnd(.7,1.1),0);
+}
+for(let i=0;i<3000;i++){const cc=CL[Math.floor(Math.random()*CL.length)],a2=Math.random()*6.283,b2=Math.acos(rnd(-1,1)),rr=cc[3]*1.15*Math.cbrt(Math.random()),ska=[cc[0]+rr*Math.sin(b2)*Math.cos(a2),cc[1]+.7*rr*Math.cos(b2),cc[2]+rr*Math.sin(b2)*Math.sin(a2)];
+  const k=i%2,y0=k?-2.3:-3.6,dir=k?1:-1,s=Math.random(),w=Math.sin(s*Math.PI)*.38*rnd(-1,1),p=stemAt(y0),q=[p[0]+dir*s*1.5,y0+s*.5*(k?1:-.7)+w*.4,w],c=hs(rnd(.25,.4),.65,rnd(.3,.5));
+  add(q,q,ska,q,q,c,c,c,rnd(.7,1.1),2)}
+const geo=new THREE.BufferGeometry();
+const A=(n,a,s)=>geo.setAttribute(n,new THREE.Float32BufferAttribute(a,s));
+A('position',bd,3);A('sc',sc,3);A('bd',bd,3);A('bl',bl,3);A('sk',sk,3);A('ly',ly,3);A('sf',sf,3);A('c2',c2a,3);A('c3',c3a,3);A('col',col,3);A('aux',aux,3);A('fl',fl,1);
+const U={uM:{value:.7},uL:{value:0},uC:{value:0},uD:{value:0},uE:{value:0},uP:{value:0},uZ:{value:0},uA:{value:0},uB:{value:0},uT:{value:0},uPx:{value:1},tex:{value:tex}};
+const mat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+vertexShader:`attribute vec3 sc,bd,bl,sk,ly,sf,col,c2,c3,aux;attribute float fl;uniform float uA,uB,uC,uD,uE,uP,uT,uPx,uZ,uL,uM;varying vec3 vC;varying float vK;
+float e(float x){return x*x*(3.-2.*x);}
+float st(float u,float d){return e(clamp((u-d*.4)/.6,0.,1.));}
+void main(){float d=aux.x;float a=e(clamp((uA-d*.5)/.5,0.,1.));float b=st(uB,d),c=st(uC,d),h=st(uD,d),f=st(uE,d);
+vec3 p=mix(sc,bd,a);p=mix(p,sk,b);p=mix(p,bl,c);p=mix(p,ly,h);p=mix(p,sf,f);
+p+=.035*sin(vec3(uT+d*20.,uT*1.3+d*9.,uT*.9+d*5.))*(1.-a*.6);
+vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
+gl_PointSize=aux.z*uPx*46.*(1.+(1.-a)*1.8)*mix(1.,(d<.06?2.4:(d<.45?uM:.2)),uZ)/-mv.z;
+float w=sin(uT*.9+d*6.)*.5+.5,w2=sin(uT*.5+d*3.+2.)*.5+.5;vec3 pn=mix(mix(vec3(1.,.55,.78),vec3(1.,.88,.92),w),vec3(.95,.3,.55),w2*.6);vec3 pk=mix(vec3(.8,.95,.75),pn*(.8+.4*d),uP);
+vec3 k=fl>1.5?col:fl>.5?pk:mix(col,vec3(.42,.28,.2),b*(1.-c));
+k=mix(k,col,c);k=mix(k,c3,h);k=mix(k,c2,f);
+vC=mix(vec3(1.,.25,.85),k*(.9+.2*sin(uT*2.+d*30.)),a);
+vK=(uZ>.5&&d<.06)?uL:aux.y;}`,
+fragmentShader:`uniform sampler2D tex;varying vec3 vC;varying float vK;
+void main(){vec2 uv=(vec2(mod(vK,10.),floor(vK/10.))+gl_PointCoord)/10.;float al=texture2D(tex,uv).a;if(al<.06)discard;gl_FragColor=vec4(vC,al*.85);}`});
+const pts=new THREE.Points(geo,mat);pts.frustumCulled=false;scene.add(pts);
+
+// ---------- timeline ----------
+const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}, lerp=(a,b,t)=>a+(b-a)*t;
+const body=LANGS.map(([l,t])=>`  { "lang": "${l}", "text": "${t}" }`);
+const full='[\n'+body.join(',\n')+'\n]\n\n// '+LANGS.length+' languages → '+TOTAL.toLocaleString('en-US')+' sentences → one flower';
+const lines=full.split('\n'), colour=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"([^"]*)"(\s*:)/g,'<span class="k">"$1"</span>$2').replace(/: "([^"]*)"/g,': <span class="s">"$1"</span>').replace(/\/\/.*$/,'<span class="c">$&</span>');
+const src=document.getElementById('src'),$=id=>document.getElementById(id);
+const words=[...Array(9)].map(()=>{const s=document.createElement('div');s.className='w';stage.appendChild(s);return s});
+let t0=performance.now(), lastCode=0, lastW=0;
+const look=new THREE.Vector3();
+const pul=(t,a,b)=>ease((t-a)/1.2)*(1-ease((t-b)/1.2)), mixv=(p,q,k)=>p.map((v,i)=>lerp(v,q[i],k));
+function frame(now){
+  let t=((now-t0)/1000)%DUR;const T=t;t=t<11?t:t<17?11:t-6;
+  const zl=pul(t,15,18.5), zi=pul(t,21.5,25), zs=pul(t,28.5,32), zz=Math.min(1,zl+zi+zs);
+  U.uT.value=T;U.uA.value=ease(t/5);U.uB.value=ease((t-5)/4);U.uP.value=ease((T-6)/5);
+  U.uC.value=ease((t-12)/3);U.uD.value=ease((t-18.5)/3);U.uE.value=ease((t-25)/3.5);
+  U.uZ.value=zz;U.uL.value=t<20?0:t<27?32:33;
+  // camera: wide on tree -> orbit flower -> push in on words -> top view
+  const wp=[Math.sin(T*.25)*2,.5,lerp(11,10.5,Math.min(1,t/5))+Math.max(0,.9-cam.aspect)*7], wl=[0,-1,0];
+  const a=(t-12)*.28, orb=[Math.cos(a)*2.6,1.6+.12*Math.sin(t*1.3),Math.sin(a)*2.6];
+  const za=[Math.cos(a)*1.9,1.25,Math.sin(a)*1.9], zla=[Math.cos(a)*1.5,.45,Math.sin(a)*1.5];
+  const kf=ease((t-11)/3.5), top=ease((t-32)/3);
+  let cp=mixv(wp,orb,kf), lk=mixv(wl,[0,.5,0],kf);
+  cp=mixv(cp,za,zz);lk=mixv(lk,zla,zz);
+  cp=mixv(cp,[0,5,.4],top);lk=mixv(lk,[0,.5,0],top);
+  cam.position.set(...cp);cam.lookAt(...lk);
+  {const env=ease((t-31)/1.5),q=t-31;pts.rotation.set(env*.8*Math.sin(q*.8),env*q*.35,env*.7*Math.sin(q*.55+1))}
+  R.render(scene,cam);
+  $('ns').textContent=Math.floor(TOTAL*ease(t/9)).toLocaleString('en-US');$('nl').textContent=Math.floor(LANGS.length*ease(t/7));
+  const ph=t<5?0:t<12?1:t<19?2:t<26?3:4;
+  ['p0','p1','p2','p3','p4'].forEach((id,i)=>$(id).className=i<=ph?'on':'');
+  $('prog').style.width=(T/DUR*100)+'%';$('tm').textContent='00:'+String(Math.floor(T)).padStart(2,'0');
+  $('quote').style.opacity=Math.max(0,Math.min(ease((t-33)/2),ease((DUR-T)/1.5)));
+  words.forEach(w=>w.style.display='none');
+  if(now-lastCode>90){lastCode=now;const n=Math.floor(full.length*ease(t/28));const shown=full.slice(0,n).split('\n');
+    const first=Math.max(0,shown.length-9);
+    src.innerHTML=shown.slice(first).map((l,i)=>`<span class="ln">${first+i+1}</span>${colour(l)}`).join('\n')+'▌'}
+  requestAnimationFrame(frame);
+}
+addEventListener('resize',resize);resize();
+$('app').addEventListener('click',()=>{t0=performance.now()});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
